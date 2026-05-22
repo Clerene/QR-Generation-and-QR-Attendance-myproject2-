@@ -17,7 +17,6 @@ class User extends Authenticatable
      * Mass assignable fields
      */
     protected $fillable = [
-        'name',
         'email',
         'password',
         'created_at',

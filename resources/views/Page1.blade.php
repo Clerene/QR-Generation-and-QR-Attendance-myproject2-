@@ -48,7 +48,7 @@
                                     <td>{{ $data->email }}</td>
                                     <td>{{ $data->password ? '********' : ''}}</td>
                                     <td>
-                                        <img src="{{ asset('storage/qrcodes/user_' . $data->id . '.svg') }}" alt="QR Code"
+                                        <img src="{{ asset('storage/qrcodes/user_' . $data->id . '.png') }}" alt="QR Code"
                                             width="80" height="80" class="rounded border">
                                     </td>
                                     <td>{{ $data->created_at ?? ''}}</td>

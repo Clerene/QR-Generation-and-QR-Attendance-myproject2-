@@ -26,49 +26,47 @@ class UserController extends Controller
         return view('Page1', compact('users'));
     }
 
+  public function store(Request $request)
+{
+    $data = $request->validate([
+        'name' => 'required|string',
+        'email' => 'required|email|unique:user,email',
+        'password' => 'required|min:8',
+    ]);
 
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'name' => 'required|string',
-            'email' => 'required|email|unique:user,email',
-            'password' => 'required|min:8',
-        ]);
+    $data['password'] = bcrypt($data['password']);
+    $data['created_at'] = now();
 
-        $data['password'] = bcrypt($data['password']);
-        $data['created_at'] = now();
+    $user = $this->userService->createUser($data);
 
-        $user = $this->userService->createUser($data);
+    $qrDir = storage_path('app/public/qrcodes');
 
-        // Ensure folder exists
-        $qrDir = storage_path('app/public/qrcodes');
-        if (!file_exists($qrDir)) {
-            mkdir($qrDir, 0775, true);
-        }
-        $fileName = 'user_' . $user->id . '.svg';
-        $filePath = $qrDir . '/' . $fileName;
-
-        // ✅ Generate SVG (does NOT use Imagick)
-        $svgData = \QrCode::format('svg')
-            ->size(300)
-            ->errorCorrection('H')
-            ->generate($user->id);
-
-        // ✅ Save as SVG file
-        file_put_contents($qrDir . '/user_' . $user->id . '.svg', $svgData);
-
-        Mail::raw("Hello {$user->name},\n\nHere is your QR code attached.", function ($message) use ($user, $filePath, $fileName) {
-            $message->to($user->email)
-                ->subject('Your QR Code')
-                ->attach($filePath, [
-                    'as' => $fileName,
-                    'mime' => 'image/svg+xml',
-                ]);
-        });
-
-        return redirect()->back()->with('success', 'User added and QR code generated (SVG format)!');
+    if (!file_exists($qrDir)) {
+        mkdir($qrDir, 0775, true);
     }
 
+    $fileName = 'user_' . $user->id . '.png';
+    $filePath = $qrDir . '/' . $fileName;
+
+    $result = \Endroid\QrCode\Builder\Builder::create()
+        ->data((string) $user->id)
+        ->size(300)
+        ->margin(10)
+        ->build();
+
+    file_put_contents($filePath, $result->getString());
+
+    Mail::raw("Hello {$user->name},\n\nHere is your QR code attached.", function ($message) use ($user, $filePath, $fileName) {
+        $message->to($user->email)
+            ->subject('Your QR Code')
+            ->attach($filePath, [
+                'as' => $fileName,
+                'mime' => 'image/png',
+            ]);
+    });
+
+    return redirect()->back()->with('success', 'User added and QR code generated (PNG format)!');
+}
 
     public function update(Request $request, $id)
     {
@@ -95,6 +93,7 @@ class UserController extends Controller
 
         return redirect()->back()->with('error', 'User not found.');
     }
+
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -119,6 +118,4 @@ class UserController extends Controller
 
         return back()->with('error', 'Invalid credentials.');
     }
-
-
 }
